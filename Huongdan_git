@@ -1,0 +1,51 @@
+Để đảm bảo bạn không bao giờ vô tình đưa thư mục virtualenv (thường tên là venv hoặc .venv) lên Git, hãy làm đúng trình tự 3 bước "vàng" sau đây trong VS Code:
+Bước 1: Tạo file .gitignore (Quan trọng nhất)
+Đây là "bộ lọc" bảo Git bỏ qua những gì nặng nề hoặc không cần thiết.
+Trong VS Code, tạo một file mới ngay tại thư mục gốc của project (cùng cấp với file manage.py).
+Đặt tên file chính xác là: .gitignore (có dấu chấm ở đầu).
+Dán nội dung này vào file đó:
+text
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Môi trường ảo (Đây là dòng chặn virtualenv)
+venv/
+.venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# Django
+db.sqlite3
+local_settings.py
+.env
+
+# Các file rác hệ thống
+.DS_Store
+Thumbs.db
+Use code with caution.
+
+Bước 2: Kiểm tra trước khi đẩy lên
+Bạn nhấn tổ hợp phím Ctrl + Shift + G để mở tab Source Control.
+Nhìn vào danh sách các file trong mục Changes:
+Nếu bạn KHÔNG thấy hàng nghìn file nằm trong thư mục venv hiện ra ở đây => Bạn đã làm đúng, file .gitignore đã hoạt động.
+Nếu vẫn thấy danh sách file dài dằng dặc có chữ venv/... => Bạn phải kiểm tra lại tên file .gitignore xem có viết sai chính tả không.
+Bước 3: Tạo file "Hóa đơn thư viện" (requirements.txt)
+Vì bạn không đưa venv lên, bạn cần một file nhẹ để khi sang máy khác (hoặc sau này tải về), bạn có thể cài lại các thư viện.
+Mở Terminal trong VS Code (đảm bảo môi trường ảo đang kích hoạt).
+Gõ lệnh:
+bash
+pip freeze > requirements.txt
+Use code with caution.
+
+Bây giờ bạn chỉ cần đẩy file requirements.txt này lên Git. Nó chỉ nặng vài KB thay vì hàng trăm MB của thư mục venv.
+Lưu ý đặc biệt:
+Nếu lỡ tay git add . và thư mục venv đã nằm trong trạng thái chờ (staged), hãy gõ lệnh này để "đuổi" nó ra trước khi commit:
+bash
+git rm -r --cached venv/
+Use code with caution.
+
+Tóm lại: Chỉ cần có file .gitignore đúng nội dung như trên trước khi bạn nhấn nút Commit hoặc Publish trong VS Code, thư mục môi trường ảo sẽ được giữ lại an toàn dưới máy bạn và không bị đẩy đi đâu cả. Tài liệu chính thức của GitHub về .gitignore cũng khuyên làm theo cách này.

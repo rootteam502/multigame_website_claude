@@ -1,0 +1,199 @@
+{% extends 'base.html' %}
+
+{% block title %}Trò Chơi Trí Nhớ - Game Center{% endblock %}
+
+{% block extra_css %}
+<style>
+    .game-container {
+        background: white;
+        padding: 40px;
+        border-radius: 20px;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        max-width: 600px;
+        margin: 0 auto;
+    }
+    h1 { color: #667eea; text-align: center; margin-bottom: 30px; }
+    .stats {
+        display: flex;
+        justify-content: space-around;
+        margin-bottom: 30px;
+        font-size: 1.2em;
+        font-weight: bold;
+    }
+    .stat { color: #764ba2; }
+    .grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+        margin-bottom: 20px;
+    }
+    .card {
+        aspect-ratio: 1;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        border-radius: 10px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2em;
+        transition: transform 0.3s;
+        user-select: none;
+    }
+    .card:hover { transform: scale(1.05); }
+    .card.flipped {
+        background: white;
+        border: 3px solid #667eea;
+    }
+    .card.matched {
+        background: #55efc4;
+        cursor: default;
+    }
+    .card .icon { display: none; }
+    .card.flipped .icon, .card.matched .icon { display: block; }
+    .btn-reset {
+        width: 100%;
+        padding: 15px;
+        background: #e74c3c;
+        color: white;
+        border: none;
+        border-radius: 10px;
+        font-size: 1.1em;
+        cursor: pointer;
+        font-weight: bold;
+    }
+    .winner {
+        display: none;
+        text-align: center;
+        padding: 20px;
+        background: #55efc4;
+        border-radius: 10px;
+        margin-bottom: 20px;
+        font-size: 1.3em;
+        font-weight: bold;
+        color: #00b894;
+    }
+    .winner.show { display: block; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="game-container">
+    <h1>🧠 Trò Chơi Trí Nhớ</h1>
+    
+    <div class="stats">
+        <div class="stat">Lượt: <span id="moves">0</span></div>
+        <div class="stat">Cặp: <span id="matched">0</span>/8</div>
+        <div class="stat">⏱️ <span id="timer">0</span>s</div>
+    </div>
+    
+    <div id="winner" class="winner">
+        🎉 Chúc mừng! Bạn hoàn thành trong <span id="final-moves"></span> lượt 
+        và <span id="final-time"></span> giây!
+    </div>
+    
+    <div class="grid" id="grid"></div>
+    
+    <button class="btn-reset" onclick="resetGame()">🔄 Chơi lại</button>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const icons = ['🍎', '🍌', '🍇', '🍊', '🍓', '🍉', '🍒', '🥝'];
+    let cards = [...icons, ...icons];
+    let flippedCards = [];
+    let matchedPairs = 0;
+    let moves = 0;
+    let timer = 0;
+    let timerInterval;
+
+    function shuffle(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+    }
+
+    function createCard(icon, index) {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.dataset.icon = icon;
+        card.dataset.index = index;
+        card.innerHTML = `<span class="icon">${icon}</span>`;
+        card.onclick = () => flipCard(card);
+        return card;
+    }
+
+    function flipCard(card) {
+        if (flippedCards.length === 2 || card.classList.contains('flipped') || 
+            card.classList.contains('matched')) return;
+        
+        if (flippedCards.length === 0 && !timerInterval) {
+            timerInterval = setInterval(() => {
+                timer++;
+                document.getElementById('timer').textContent = timer;
+            }, 1000);
+        }
+        
+        card.classList.add('flipped');
+        flippedCards.push(card);
+        
+        if (flippedCards.length === 2) {
+            moves++;
+            document.getElementById('moves').textContent = moves;
+            checkMatch();
+        }
+    }
+
+    function checkMatch() {
+        const [card1, card2] = flippedCards;
+        
+        if (card1.dataset.icon === card2.dataset.icon) {
+            card1.classList.add('matched');
+            card2.classList.add('matched');
+            matchedPairs++;
+            document.getElementById('matched').textContent = matchedPairs;
+            flippedCards = [];
+            
+            if (matchedPairs === 8) {
+                clearInterval(timerInterval);
+                document.getElementById('final-moves').textContent = moves;
+                document.getElementById('final-time').textContent = timer;
+                document.getElementById('winner').classList.add('show');
+            }
+        } else {
+            setTimeout(() => {
+                card1.classList.remove('flipped');
+                card2.classList.remove('flipped');
+                flippedCards = [];
+            }, 1000);
+        }
+    }
+
+    function initGame() {
+        const grid = document.getElementById('grid');
+        grid.innerHTML = '';
+        cards = shuffle([...icons, ...icons]);
+        cards.forEach((icon, index) => {
+            grid.appendChild(createCard(icon, index));
+        });
+    }
+
+    function resetGame() {
+        flippedCards = [];
+        matchedPairs = 0;
+        moves = 0;
+        timer = 0;
+        clearInterval(timerInterval);
+        timerInterval = null;
+        document.getElementById('moves').textContent = '0';
+        document.getElementById('matched').textContent = '0';
+        document.getElementById('timer').textContent = '0';
+        document.getElementById('winner').classList.remove('show');
+        initGame();
+    }
+
+    initGame();
+</script>
+{% endblock %}

@@ -1,0 +1,243 @@
+{% extends 'base.html' %}
+
+{% block title %}Caro 3x3 - Game Center{% endblock %}
+
+{% block extra_css %}
+<style>
+    .game-container {
+        background: white;
+        padding: 40px;
+        border-radius: 20px;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        max-width: 500px;
+        margin: 0 auto;
+    }
+    h1 { color: #667eea; text-align: center; margin-bottom: 20px; }
+    .status {
+        text-align: center;
+        font-size: 1.5em;
+        font-weight: bold;
+        margin-bottom: 20px;
+        color: #764ba2;
+        min-height: 40px;
+    }
+    .board {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        margin-bottom: 20px;
+    }
+    .cell {
+        aspect-ratio: 1;
+        background: #f8f9fa;
+        border: 3px solid #667eea;
+        border-radius: 10px;
+        font-size: 3em;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.3s;
+        user-select: none;
+    }
+    .cell:hover:not(.filled) {
+        background: #e8ebf7;
+        transform: scale(1.05);
+    }
+    .cell.filled { cursor: default; }
+    .cell.winner { background: #55efc4; }
+    .btn-reset {
+        width: 100%;
+        padding: 15px;
+        background: #e74c3c;
+        color: white;
+        border: none;
+        border-radius: 10px;
+        font-size: 1.1em;
+        cursor: pointer;
+        font-weight: bold;
+    }
+    .score {
+        display: flex;
+        justify-content: space-around;
+        margin-bottom: 20px;
+        font-size: 1.2em;
+    }
+    .score-item {
+        padding: 10px 20px;
+        background: #f8f9fa;
+        border-radius: 10px;
+        font-weight: bold;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="game-container">
+    <h1>⭕ Caro 3x3</h1>
+    
+    <div class="score">
+        <div class="score-item">❌ Bạn: <span id="player-score">0</span></div>
+        <div class="score-item">⭕ Máy: <span id="ai-score">0</span></div>
+    </div>
+    
+    <div class="status" id="status">Lượt của bạn!</div>
+    
+    <div class="board" id="board"></div>
+    
+    <button class="btn-reset" onclick="resetGame()">🔄 Chơi lại</button>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let board = Array(9).fill(null);
+    let currentPlayer = 'X';
+    let gameActive = true;
+    let playerScore = 0;
+    let aiScore = 0;
+
+    const winPatterns = [
+        [0,1,2], [3,4,5], [6,7,8],
+        [0,3,6], [1,4,7], [2,5,8],
+        [0,4,8], [2,4,6]
+    ];
+
+    function createBoard() {
+        const boardDiv = document.getElementById('board');
+        boardDiv.innerHTML = '';
+        for (let i = 0; i < 9; i++) {
+            const cell = document.createElement('div');
+            cell.className = 'cell';
+            cell.dataset.index = i;
+            cell.onclick = () => handleClick(i);
+            boardDiv.appendChild(cell);
+        }
+    }
+
+    function handleClick(index) {
+        if (!gameActive || board[index] || currentPlayer !== 'X') return;
+        
+        makeMove(index, 'X');
+        
+        if (gameActive) {
+            setTimeout(() => {
+                aiMove();
+            }, 500);
+        }
+    }
+
+    function makeMove(index, player) {
+        board[index] = player;
+        const cell = document.querySelector(`[data-index="${index}"]`);
+        cell.textContent = player;
+        cell.classList.add('filled');
+        
+        checkWinner();
+    }
+
+    function aiMove() {
+        if (!gameActive) return;
+        
+        let move = getBestMove();
+        if (move !== -1) {
+            makeMove(move, 'O');
+        }
+    }
+
+    function getBestMove() {
+        // Thử thắng
+        for (let i = 0; i < 9; i++) {
+            if (!board[i]) {
+                board[i] = 'O';
+                if (checkWinCondition('O')) {
+                    board[i] = null;
+                    return i;
+                }
+                board[i] = null;
+            }
+        }
+        
+        // Chặn người chơi
+        for (let i = 0; i < 9; i++) {
+            if (!board[i]) {
+                board[i] = 'X';
+                if (checkWinCondition('X')) {
+                    board[i] = null;
+                    return i;
+                }
+                board[i] = null;
+            }
+        }
+        
+        // Ưu tiên giữa
+        if (!board[4]) return 4;
+        
+        // Chọn góc
+        const corners = [0, 2, 6, 8];
+        const availableCorners = corners.filter(i => !board[i]);
+        if (availableCorners.length > 0) {
+            return availableCorners[Math.floor(Math.random() * availableCorners.length)];
+        }
+        
+        // Chọn ô trống bất kỳ
+        for (let i = 0; i < 9; i++) {
+            if (!board[i]) return i;
+        }
+        
+        return -1;
+    }
+
+    function checkWinCondition(player) {
+        return winPatterns.some(pattern => 
+            pattern.every(index => board[index] === player)
+        );
+    }
+
+    function checkWinner() {
+        for (let pattern of winPatterns) {
+            const [a, b, c] = pattern;
+            if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+                gameActive = false;
+                highlightWinner(pattern);
+                
+                if (board[a] === 'X') {
+                    playerScore++;
+                    document.getElementById('player-score').textContent = playerScore;
+                    document.getElementById('status').textContent = '🎉 Bạn thắng!';
+                } else {
+                    aiScore++;
+                    document.getElementById('ai-score').textContent = aiScore;
+                    document.getElementById('status').textContent = '😔 Máy thắng!';
+                }
+                return;
+            }
+        }
+        
+        if (board.every(cell => cell !== null)) {
+            gameActive = false;
+            document.getElementById('status').textContent = '🤝 Hòa!';
+        } else {
+            currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+            document.getElementById('status').textContent = 
+                currentPlayer === 'X' ? 'Lượt của bạn!' : 'Máy đang suy nghĩ...';
+        }
+    }
+
+    function highlightWinner(pattern) {
+        pattern.forEach(index => {
+            document.querySelector(`[data-index="${index}"]`).classList.add('winner');
+        });
+    }
+
+    function resetGame() {
+        board = Array(9).fill(null);
+        currentPlayer = 'X';
+        gameActive = true;
+        document.getElementById('status').textContent = 'Lượt của bạn!';
+        createBoard();
+    }
+
+    createBoard();
+</script>
+{% endblock %}

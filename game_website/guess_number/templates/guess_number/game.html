@@ -1,0 +1,196 @@
+{% extends 'base.html' %}
+
+{% block title %}Đoán Số - Game Center{% endblock %}
+
+{% block extra_css %}
+<style>
+    .game-container {
+        background: white;
+        padding: 40px;
+        border-radius: 20px;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        max-width: 600px;
+        margin: 0 auto;
+    }
+    h1 { color: #667eea; text-align: center; margin-bottom: 30px; }
+    .game-info {
+        background: #f8f9fa;
+        padding: 15px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+        text-align: center;
+        font-size: 1.2em;
+        color: #764ba2;
+        font-weight: bold;
+    }
+    .input-group {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+    }
+    input[type="number"] {
+        flex: 1;
+        padding: 15px;
+        font-size: 1.2em;
+        border: 2px solid #ddd;
+        border-radius: 10px;
+    }
+    button {
+        padding: 15px 30px;
+        font-size: 1.1em;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        font-weight: bold;
+        transition: all 0.3s;
+    }
+    .btn-guess {
+        background: #667eea;
+        color: white;
+    }
+    .btn-guess:hover {
+        background: #5568d3;
+        transform: translateY(-2px);
+    }
+    .btn-reset {
+        background: #e74c3c;
+        color: white;
+        width: 100%;
+    }
+    .message {
+        padding: 15px;
+        border-radius: 10px;
+        margin-bottom: 15px;
+        text-align: center;
+        font-weight: bold;
+        display: none;
+    }
+    .message.show { display: block; }
+    .message.low { background: #ffeaa7; color: #d63031; }
+    .message.high { background: #74b9ff; color: #0984e3; }
+    .message.correct { background: #55efc4; color: #00b894; }
+    .history {
+        max-height: 200px;
+        overflow-y: auto;
+        margin-top: 20px;
+    }
+    .history-item {
+        padding: 10px;
+        background: #f8f9fa;
+        margin-bottom: 5px;
+        border-radius: 5px;
+    }
+    .leaderboard {
+        margin-top: 30px;
+        padding-top: 20px;
+        border-top: 2px solid #eee;
+    }
+    .score-item {
+        display: flex;
+        justify-content: space-between;
+        padding: 10px;
+        background: #f8f9fa;
+        margin-bottom: 5px;
+        border-radius: 5px;
+    }
+    .winner-form {
+        display: none;
+        margin-top: 20px;
+        padding: 20px;
+        background: #55efc4;
+        border-radius: 10px;
+    }
+    .winner-form.show { display: block; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="game-container">
+    <h1>🎯 Đoán Số Bí Mật</h1>
+    
+    <div class="game-info">
+        Số lần thử: <span id="attempt-count">{{ attempts }}</span>
+    </div>
+    
+    <div id="message" class="message"></div>
+    
+    <form id="guess-form">
+        {% csrf_token %}
+        <div class="input-group">
+            <input type="number" id="guess-input" name="guess" min="1" max="100" 
+                   placeholder="Nhập số từ 1-100" required autofocus>
+            <button type="submit" class="btn-guess">Đoán</button>
+        </div>
+    </form>
+    
+    <div id="winner-form" class="winner-form">
+        <h3>🎉 Chúc mừng!</h3>
+        <form id="save-form">
+            {% csrf_token %}
+            <input type="text" name="name" placeholder="Nhập tên của bạn" required 
+                   style="width: 100%; padding: 10px; margin: 10px 0; border-radius: 5px; border: none;">
+            <button type="submit" class="btn-guess" style="width: 100%;">Lưu điểm</button>
+        </form>
+    </div>
+    
+    <a href="{% url 'reset_guess' %}">
+        <button class="btn-reset">🔄 Chơi lại</button>
+    </a>
+    
+    <div class="history" id="history"></div>
+    
+    <div class="leaderboard">
+        <h3>🏆 Bảng Xếp Hạng</h3>
+        {% for score in leaderboard %}
+        <div class="score-item">
+            <span>{{ forloop.counter }}. {{ score.player_name }}</span>
+            <span>{{ score.attempts }} lần</span>
+        </div>
+        {% empty %}
+        <p style="text-align: center; color: #999;">Chưa có người chơi</p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const form = document.getElementById('guess-form');
+    const messageDiv = document.getElementById('message');
+    const attemptCount = document.getElementById('attempt-count');
+    const winnerForm = document.getElementById('winner-form');
+    const input = document.getElementById('guess-input');
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const formData = new FormData(form);
+        const response = await fetch('{% url "guess" %}', {
+            method: 'POST',
+            body: formData
+        });
+        const data = await response.json();
+        
+        messageDiv.textContent = data.message;
+        messageDiv.className = 'message show ' + data.status;
+        attemptCount.textContent = data.attempts;
+        
+        if (data.status === 'correct') {
+            input.disabled = true;
+            winnerForm.classList.add('show');
+        } else {
+            input.value = '';
+            input.focus();
+        }
+    });
+
+    document.getElementById('save-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const formData = new FormData(e.target);
+        await fetch('{% url "save_guess_score" %}', {
+            method: 'POST',
+            body: formData
+        });
+        window.location.href = '{% url "reset_guess" %}';
+    });
+</script>
+{% endblock %}

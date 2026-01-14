@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+
+{% block title %}Trang Chủ - Game Center{% endblock %}
+
+{% block content %}
+<style>
+    .home-container {
+        text-align: center;
+        padding: 40px 20px;
+    }
+    .home-title {
+        font-size: 3em;
+        color: white;
+        margin-bottom: 20px;
+        text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+    }
+    .home-subtitle {
+        font-size: 1.3em;
+        color: rgba(255,255,255,0.9);
+        margin-bottom: 50px;
+    }
+    .game-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 30px;
+        margin-top: 40px;
+    }
+    .game-card {
+        background: white;
+        padding: 40px;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        transition: transform 0.3s, box-shadow 0.3s;
+        cursor: pointer;
+        text-decoration: none;
+        color: inherit;
+        display: block;
+    }
+    .game-card:hover {
+        transform: translateY(-10px);
+        box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+    }
+    .game-icon {
+        font-size: 4em;
+        margin-bottom: 20px;
+    }
+    .game-title {
+        font-size: 1.8em;
+        color: #667eea;
+        margin-bottom: 15px;
+        font-weight: bold;
+    }
+    .game-description {
+        color: #666;
+        line-height: 1.6;
+    }
+</style>
+
+<div class="home-container">
+    <h1 class="home-title">🎮 Chào Mừng Đến Game Center</h1>
+    <p class="home-subtitle">Chọn một trò chơi để bắt đầu vui chơi!</p>
+    
+    <div class="game-grid">
+        <a href="{% url 'guess_number' %}" class="game-card">
+            <div class="game-icon">🎯</div>
+            <h2 class="game-title">Đoán Số</h2>
+            <p class="game-description">
+                Thử thách trí tuệ của bạn! Đoán số bí mật từ 1-100 
+                với ít lần thử nhất có thể.
+            </p>
+        </a>
+        
+        <a href="{% url 'memory_game' %}" class="game-card">
+            <div class="game-icon">🧠</div>
+            <h2 class="game-title">Trò Chơi Trí Nhớ</h2>
+            <p class="game-description">
+                Kiểm tra trí nhớ của bạn! Lật các thẻ bài và 
+                tìm các cặp giống nhau.
+            </p>
+        </a>
+        
+        <a href="{% url 'tic_tac_toe' %}" class="game-card">
+            <div class="game-icon">⭕</div>
+            <h2 class="game-title">Caro 3x3</h2>
+            <p class="game-description">
+                Trò chơi cổ điển! Chơi với máy tính và cố gắng 
+                tạo thành 3 ô liên tiếp.
+            </p>
+        </a>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Môi trường ảo (Đây là dòng chặn virtualenv)
+venv/
+.venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# Django
+db.sqlite3
+local_settings.py
+.env
+
+# Các file rác hệ thống
+.DS_Store
+Thumbs.db
